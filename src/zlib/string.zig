@@ -80,8 +80,20 @@ pub const string = struct {
         return std.mem.findScalarLast(u8, self.value, chr);
     }
 
-    pub fn findAfter(self: *@This(), idx: usize) ?usize {
-        return self.find(self.slicing(idx, null));
+    pub fn findAfter(self: *@This(), idx: usize, str: []const u8) ?usize {
+        return std.mem.find(u8, self.slicing(idx, null), str);
+    }
+
+    pub fn findAfterChr(self: *@This(), idx: usize, chr: u8) ?usize {
+        return std.mem.findScalar(u8, self.slicing(idx, null), chr);
+    }
+
+    pub fn findBefore(self: *@This(), idx: usize, str: []const u8) ?usize {
+        return std.mem.find(u8, self.slicing(null, idx), str);
+    }
+
+    pub fn findBeforeChr(self: *@This(), idx: usize, chr: u8) ?usize {
+        return std.mem.findScalar(u8, self.slicing(null, idx), chr);
     }
 
     pub fn split(self: *@This(), str: []const u8) ![][]const u8 {
