@@ -14,7 +14,7 @@ pub fn getKey(key: []const u8) ?[]const u8 {
     return envmap.get(key);
 }
 
-pub fn expandUser(str: []const u8) []const u8 {
+pub fn expandUser(str: []const u8) ![]const u8 {
     switch (builtin.os.tag) {
         .windows => {
             const first_pourcent = std.mem.find(u8, str, "%");
@@ -30,6 +30,9 @@ pub fn expandUser(str: []const u8) []const u8 {
         .linux => {
             if (std.mem.eql(u8, str, "~")) return try allocator.dupe(u8, envmap.get("HOME").?);
             return try allocator.dupe(u8, envmap.get(str));
+        },
+        else => {
+            return error.NotHandled;
         },
     }
 }
