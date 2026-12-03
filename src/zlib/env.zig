@@ -25,14 +25,15 @@ pub fn expandUser(str: []const u8) !?[]const u8 {
             } else {
                 break :blk 0;
             };
-            if (envmap.get(buff[0..reallen])) |envstr| {
+            if (envmap.get(buff[0..reallen])) |envstr|
                 return try allocator.dupe(u8, envstr);
-            }
+            return null;
         },
         .linux => {
             if (std.mem.eql(u8, str, "~")) return try allocator.dupe(u8, envmap.get("HOME").?);
             if (envmap.get(str)) |envstr|
                 return try allocator.dupe(u8, envstr);
+            return null;
         },
         else => {
             return error.NotHandled;
