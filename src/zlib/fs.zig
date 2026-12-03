@@ -119,7 +119,7 @@ pub const File = struct {
         return true;
     }
 
-    pub fn readFile(path: string, limit: ?std.Io.Limit) ![]const u8 {
+    pub fn readFile(path: string, limit: ?std.Io.Limit) ![]u8 {
         if (!self.ifExist(path)) return FsFileError.NotExist;
         var b = true;
         const part = cutPath(path);
