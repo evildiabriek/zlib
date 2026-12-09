@@ -49,6 +49,6 @@ pub const net = struct {
     pub fn sendDiscordWebhook(self: *@This(), wbhk: []const u8, msg: ?[]const u8, json_payload: ?[]const u8) !void {
         const buf = try std.fmt.allocPrint(self.allocator, "{{\"content\":\"{s}\"}}", .{msg orelse ""});
         defer self.allocator.free(buf);
-        self.post(wbhk, null, json_payload orelse buf);
+        try self.post(wbhk, null, json_payload orelse buf);
     }
 };
