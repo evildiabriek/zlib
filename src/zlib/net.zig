@@ -1,46 +1,54 @@
 const std = @import("std");
-var allocator: std.mem.Allocator = undefined;
-var IO: std.Io = undefined;
-const string = []const u8;
-var order: []u8 = undefined;
-var used = false;
 
-pub fn _init(gpa: std.mem.Allocator, io: std.Io) !void {
-    allocator = gpa;
-    IO = io;
-    order = undefined;
-}
+pub const page = struct {
+    content: ?[]u8,
+    status_code: u10,
+};
 
-pub fn sendWebhook(webhook: string, msg: string, json_payload: ?string) !void {
-    var client = std.http.Client{ .allocator = allocator, .io = IO };
-    defer client.deinit();
-    const buf = try std.fmt.allocPrint(allocator, "{{\"content\":\"{s}\"}}", .{msg});
-    defer allocator.free(buf);
-    _ = try client.fetch(.{
-        .location = .{ .uri = try std.Uri.parse(webhook) },
-        .method = .POST,
-        .headers = .{ .content_type = .{ .override = "application/json" } },
-        .payload = json_payload orelse buf,
-        .keep_alive = false,
-    });
-}
+pub const net = struct {
+    allocator: std.mem.Allocator,
+    io: std.Io,
 
-pub fn getPageRaw(website: string) ![]u8 {
-    var resbuff = std.Io.Writer.Allocating.init(allocator);
-    defer resbuff.deinit();
-    var client = std.http.Client{ .allocator = allocator, .io = IO };
-    defer client.deinit();
-    _ = try client.fetch(.{
-        .location = .{ .uri = try std.Uri.parse(website) },
-        .method = .GET,
-        .response_writer = &resbuff.writer,
-    });
-    order = try allocator.dupe(u8, resbuff.written());
-    if (order[order.len - 1] == '\n') order = try allocator.realloc(order, order.len - 1);
-    used = true;
-    return order;
-}
+    pub fn init(gpa: std.mem.Allocator, io: std.Io) @This() {
+        return .{ .allocator = gpa, .io = io };
+    }
 
-pub fn _deinit() void {
-    if (used) allocator.free(order);
-}
+    pub fn getRaw(self: *@This(), url: []const u8) !page {
+        var buffer = std.Io.Writer.Allocating.init(self.allocator);
+        defer buffer.deinit();
+        var client = std.http.Client{ .allocator = self.allocator, .io = self.io };
+        defer client.deinit();
+
+        const res = try client.fetch(.{
+            .location = .{ .url = url },
+            .method = .GET,
+            .response_writer = &buffer.writer,
+        });
+        return .{
+            .status_code = res.status,
+            .content = try buffer.toOwnedSlice(),
+        };
+    }
+
+    pub fn post(self: *@This(), url: []const u8, header: ?[]const u8, content: []const u8) !void {
+        var client = std.http.Client{
+            .allocator = self.allocator,
+            .io = self.io,
+        };
+        defer client.deinit();
+        _ = try client.fetch(.{
+            .location = .{ .uri = url },
+            .method = .POST,
+            .header = .{ .content_type = .{ .override = header orelse "application/json" } },
+            .payload = content,
+        });
+    }
+
+    // Ik its specific...
+    // `msg` isn't compatible with `json_payload`
+    pub fn sendDiscordWebhook(self: *@This(), wbhk: []const u8, msg: ?[]const u8, json_payload: ?[]const u8) !void {
+        const buf = try std.fmt.allocPrint(self.allocator, "{{\"content\":\"{s}\"}}", .{msg orelse ""});
+        defer self.allocator.free(buf);
+        self.post(wbhk, null, json_payload orelse buf);
+    }
+};
