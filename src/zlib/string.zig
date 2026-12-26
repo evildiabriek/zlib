@@ -28,7 +28,7 @@ pub const string = struct {
         };
     }
 
-    pub fn initFromFile(gpa: std.mem.Allocator, io: std.Io, path: []const u8) @This() { // Alternative to init
+    pub fn initFromFile(gpa: std.mem.Allocator, io: std.Io, path: []const u8) !@This() { // Alternative to init
         fs._init(io, gpa);
         const content = try fs.File.readFile(path, null);
         return .{
