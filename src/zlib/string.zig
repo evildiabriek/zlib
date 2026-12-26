@@ -1,4 +1,5 @@
 const std = @import("std");
+const fs = @import("fs.zig");
 
 pub const StringError = error{
     IndexTooFar,
@@ -16,13 +17,31 @@ pub const string = struct {
     value: []u8,
 
     allocator: std.mem.Allocator,
+    io: std.Io,
     //io: std.Io,
 
-    pub fn init(gpa: std.mem.Allocator, str: []const u8) !@This() {
+    pub fn init(gpa: std.mem.Allocator, io: std.Io, str: []const u8) !@This() {
         return .{
             .value = try gpa.dupe(u8, str),
             .allocator = gpa,
+            .io = io,
         };
+    }
+
+    pub fn initFromFile(gpa: std.mem.Allocator, io: std.Io, path: []const u8) @This() { // Alternative to init
+        fs._init(io, gpa);
+        const content = try fs.File.readFile(path, null);
+        return .{
+            .allocator = gpa,
+            .io = io,
+            .value = content,
+        };
+    }
+
+    pub fn rewriteFromFile(self: *@This(), path: []const u8) !void {
+        fs._init(self.io, self.allocator);
+        const content = try fs.File.readFile(path, null);
+        self.rewrite(content);
     }
 
     pub fn rewriteAlloc(self: *@This(), str: []const u8) !void {
