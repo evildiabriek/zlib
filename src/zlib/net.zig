@@ -2,7 +2,7 @@ const std = @import("std");
 
 pub const page = struct {
     content: ?[]u8,
-    status_code: u10,
+    status_code: std.http.Status,
 };
 
 pub const net = struct {
@@ -37,9 +37,9 @@ pub const net = struct {
         };
         defer client.deinit();
         _ = try client.fetch(.{
-            .location = .{ .uri = url },
+            .location = .{ .uri = try std.Uri.parse(url) },
             .method = .POST,
-            .header = .{ .content_type = .{ .override = header orelse "application/json" } },
+            .headers = .{ .content_type = .{ .override = header orelse "application/json" } },
             .payload = content,
         });
     }
@@ -47,8 +47,14 @@ pub const net = struct {
     // Ik its specific...
     // `msg` isn't compatible with `json_payload`
     pub fn sendDiscordWebhook(self: *@This(), wbhk: []const u8, msg: ?[]const u8, json_payload: ?[]const u8) !void {
-        const buf = try std.fmt.allocPrint(self.allocator, "{{\"content\":\"{s}\"}}", .{msg orelse ""});
+        const buf = try std.fmt.allocPrint(self.allocator, "{{\"content\":{f}}}", .{std.json.fmt(msg orelse "", .{})});
         defer self.allocator.free(buf);
-        try self.post(wbhk, null, json_payload orelse buf);
+        const chr: u8 = blk: {
+            if (std.mem.findScalar(u8, wbhk, '?') != null) break :blk '&';
+            break :blk '?';
+        };
+        const webhook = try self.allocator.print("{s}{c}wait=true", .{ wbhk, chr });
+        defer self.allocator.free(webhook);
+        try self.post(webhook, null, json_payload orelse buf);
     }
 };
