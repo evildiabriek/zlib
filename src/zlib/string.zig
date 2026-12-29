@@ -75,6 +75,12 @@ pub const string = struct {
         }
     }
 
+    pub fn catfmt(self: *@This(), comptime str: []const u8, args: anytype) !void {
+        const fmt = try self.allocator.print(str, args);
+        defer self.allocator.free(fmt);
+        try self.cat(fmt);
+    }
+
     pub fn getChr(self: *@This(), idx: usize) u8 {
         return self.value[idx];
     }
@@ -222,6 +228,10 @@ pub const string = struct {
 
     pub fn slicing(self: *@This(), start: ?usize, end: ?usize) []u8 {
         return self.value[start orelse 0 .. end orelse self.value.len - 1];
+    }
+
+    pub fn slicingAlloc(self: *@This(), start: ?usize, end: ?usize) ![]u8 {
+        return self.allocator.dupe(u8, self.slicing(start, end));
     }
 
     pub fn isDigit(self: *@This()) bool {
