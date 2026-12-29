@@ -234,7 +234,7 @@ pub const string = struct {
     }
 
     pub fn slicing(self: *@This(), start: ?usize, end: ?usize) []u8 {
-        return self.value[start orelse 0 .. end orelse self.value.len - 1];
+        return self.value[start orelse 0 .. end orelse self.value.len];
     }
 
     pub fn slicingAlloc(self: *@This(), start: ?usize, end: ?usize) ![]u8 {
