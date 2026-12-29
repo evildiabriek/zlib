@@ -165,6 +165,13 @@ pub const string = struct {
         self.rewrite(buff);
     }
 
+    pub fn add(self: *@This(), idx: usize, added: []const u8) !void {
+        const first = self.value[0..idx];
+        const second = self.value[idx..];
+        const final = try self.allocator.print("{s}{s}{s}", .{ first, added, second });
+        self.rewrite(final);
+    }
+
     pub fn startsWith(self: *@This(), str: []const u8) bool {
         return std.mem.startsWith(u8, self.value, str);
     }
